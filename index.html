@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>In Switzerland · 王者闯关</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif}
+html,body{height:100%;overflow:hidden}
+body{background:#0d1226;color:#e8eaf2;padding:8px 14px;background-image:radial-gradient(circle at 20% 10%,#1a2547 0%,#0d1226 60%)}
+.wrap{max-width:960px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:6px}
+h1{text-align:center;font-size:19px;color:#ffcf3f;letter-spacing:2px;text-shadow:0 0 12px rgba(255,207,63,.5)}
+.sub{text-align:center;font-size:11px;color:#8b93b5;margin-top:2px}
+
+#topHalf{flex:1 1 58%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+#heroList{display:flex;gap:10px;justify-content:center}
+.hero{display:flex;flex-direction:column;align-items:center;gap:4px;background:#161d38;border:1px solid #2a3459;border-radius:12px;padding:8px 6px;transition:.3s;opacity:.5;flex:1 1 0;min-width:0}
+.hero.active{opacity:1;border-color:#ffcf3f;box-shadow:0 0 16px rgba(255,207,63,.5);transform:translateY(-2px)}
+.hero.done{opacity:.35;filter:grayscale(.6)}
+.ava{width:clamp(52px,9vw,78px);height:clamp(52px,9vw,78px);border-radius:50%;overflow:hidden;flex:none;border:3px solid #ffcf3f;background:#1a2340}
+.ava img{width:100%;height:100%;object-fit:cover;display:block}
+.info{text-align:center;overflow:hidden;width:100%}
+.info .nm{font-size:clamp(12px,1.7vw,15px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .rl{font-size:clamp(9px,1.3vw,11px);color:#8b93b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:10px;color:#5fd68a;margin-top:2px}
+.hero.done .st{color:#e05555}
+
+#towerBox{display:flex;gap:clamp(20px,5vw,56px);justify-content:center;align-items:flex-end;padding:4px 0}
+.tw{position:relative;width:clamp(44px,7vw,62px);height:clamp(72px,11vw,100px);transition:.4s}
+.tw .body{position:absolute;bottom:12px;left:7px;width:calc(100% - 14px);height:58%;background:linear-gradient(#4a5a8f,#2c3760);border-radius:5px 5px 0 0}
+.tw .cap{position:absolute;bottom:calc(58% + 10px);left:3px;width:calc(100% - 6px);height:14%;background:linear-gradient(#6d7fc0,#3d4a7d);border-radius:5px}
+.tw .gem{position:absolute;bottom:calc(58% + 26%);left:50%;transform:translateX(-50%);width:22%;aspect-ratio:1;background:#5fd6ff;border-radius:50%;box-shadow:0 0 14px #5fd6ff}
+.tw .base{position:absolute;bottom:0;left:0;width:100%;height:12%;background:#232c4d;border-radius:5px}
+.tw .boom{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:clamp(28px,4.5vw,40px)}
+.tw.dead{animation:fall .8s forwards}
+.tw.dead .gem{background:#666;box-shadow:none}
+.tw.dead .boom{display:flex;animation:pop .6s}
+@keyframes fall{to{transform:rotate(78deg) translateX(10px);opacity:.35}}
+@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+
+.panel{flex:0 0 auto;max-height:38vh;overflow:hidden;background:#161d38;border:1px solid #2a3459;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column}
+.hide{display:none!important}
+#qTitle{font-size:13px;color:#ffcf3f;margin-bottom:8px;letter-spacing:1px;flex:none}
+#qText{font-size:15px;line-height:1.7;margin-bottom:10px;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;gap:4px}
+.blank{display:inline-block;min-width:60px;border-bottom:2px solid #ffcf3f;color:#ffcf3f;text-align:center;font-weight:700;margin:0 4px}
+.cnHint{color:#5fd68a;font-size:14px}
+
+#qOpts{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;align-items:center;padding:2px}
+.optgroup{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
+.optgroup .glabel{width:100%;text-align:center;font-size:11px;color:#8b93b5}
+.opt{background:#1e2748;border:1px solid #33406d;border-radius:8px;padding:9px 16px;text-align:center;cursor:pointer;transition:.2s;font-size:14px;min-width:96px;white-space:nowrap}
+.opt:hover{border-color:#ffcf3f;transform:translateY(-2px)}
+.opt.right{background:#1d5c3a;border-color:#5fd68a}
+.opt.wrong{background:#5c2530;border-color:#e05555}
+.opt.off{opacity:.3;pointer-events:none}
+
+.wordpool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}
+.wchip{background:#1e2748;border:1px solid #33406d;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:14px;transition:.2s;text-align:center;white-space:nowrap}
+.wchip:hover{border-color:#ffcf3f}
+.wchip.used{opacity:.25;pointer-events:none}
+.buildarea{min-height:44px;background:#111834;border:1px dashed #33406d;border-radius:8px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:10px;width:100%}
+.buildarea .wchip{background:#2a3563;border-color:#5566a8;cursor:default}
+
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;width:100%}
+.matchcol{display:flex;flex-direction:column;gap:6px}
+.mchip{background:#1e2748;border:1px solid #33406d;border-radius:8px;padding:9px 8px;text-align:center;cursor:pointer;font-size:13px;transition:.2s;line-height:1.4}
+.mchip:hover{border-color:#ffcf3f}
+.mchip.sel{border-color:#ffcf3f;background:#2a3563}
+.mchip.ok{background:#1d5c3a;border-color:#5fd68a;pointer-events:none}
+.mchip.bad{background:#5c2530;border-color:#e05555}
+
+.senpool{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:120px;overflow-y:auto;width:100%}
+.senchip{background:#1e2748;border:1px solid #33406d;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px;transition:.2s;text-align:left}
+.senchip:hover{border-color:#ffcf3f}
+.senchip.used{opacity:.25;pointer-events:none}
+.senarea{min-height:60px;background:#111834;border:1px dashed #33406d;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;width:100%}
+.senarea .senchip{background:#2a3563;border-color:#5566a8;cursor:default}
+.senarea .senchip::before{content:attr(data-idx);color:#ffcf3f;font-weight:700;margin-right:6px}
+
+.bar{display:flex;justify-content:space-between;align-items:center;padding-top:8px;font-size:13px;color:#8b93b5;flex:none;border-top:1px solid #2a3459;margin-top:6px;gap:8px;flex-wrap:wrap}
+.bar b{color:#ffcf3f}
+.hb{background:linear-gradient(#3a4a85,#2a3563);border:1px solid #5566a8;color:#e8eaf2;padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+.hb:disabled{opacity:.4;cursor:not-allowed}
+#finalScore{margin-top:8px;text-align:center;font-size:14px;line-height:1.7}
+.win{color:#5fd68a;font-size:18px;font-weight:700}
+.lose{color:#e05555;font-size:18px;font-weight:700}
+#crystal{width:46px;height:46px;margin:8px auto 0;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#9fe8ff,#2a7fd6);box-shadow:0 0 24px #4aa8ff}
+#crystal.broken{background:radial-gradient(circle at 35% 30%,#666,#333);box-shadow:none}
+#toast{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) scale(.6);background:rgba(0,0,0,.85);border:2px solid #ffcf3f;border-radius:14px;padding:18px 34px;font-size:24px;font-weight:700;color:#ffcf3f;opacity:0;pointer-events:none;transition:.3s;text-align:center;z-index:99}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#chanceBar{display:flex;gap:4px;align-items:center}
+.chance{width:10px;height:10px;border-radius:50%;background:#e05555;box-shadow:0 0 6px #e05555}
+.chance.off{background:#333;box-shadow:none}
+@media (max-width:640px){.matchgrid{grid-template-columns:1fr}.info .rl{display:none}.opt{min-width:80px;padding:8px 10px}}
+#victory{display:none;font-size:2.8rem;font-weight:900;letter-spacing:5px;color:#ffd76a;text-shadow:0 0 8px #fff,0 0 18px #ffcf3f,0 0 32px #d4a35b,0 0 48px #b8860b;animation:victoryPop .8s ease-out,victoryGlow 1.6s ease-in-out infinite alternate;margin:10px 0 6px;text-align:center}
+@keyframes victoryPop{0%{transform:scale(0) rotate(-12deg);opacity:0}60%{transform:scale(1.25) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes victoryGlow{from{text-shadow:0 0 8px #fff,0 0 18px #d4a35b,0 0 32px #d4a35b,0 0 48px #b8860b}to{text-shadow:0 0 12px #fff,0 0 26px #ffd76a,0 0 44px #d4a35b,0 0 64px #b8860b}}
+.lose{animation:loseShake .5s}
+@keyframes loseShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+/* 终局：面板放开滚动，重建区按顺序展示已点单词 */
+#finalPanel{max-height:64vh;overflow-y:auto}
+#qOpts2{display:flex;flex-wrap:wrap;gap:8px 8px;line-height:2.1;max-height:none;overflow:visible}
+#qOpts2 .wchip{margin:0;flex:0 0 auto}
+#finalCn{display:block;text-align:center;font-size:13px;line-height:1.7;color:#5fd68a;margin:2px 0 8px}
+#finalBuilt{min-height:240px;max-height:44vh;overflow-y:auto;align-items:flex-start;align-content:flex-start;justify-content:flex-start;gap:9px;padding:12px;line-height:1.5;margin-bottom:10px}
+#finalBuilt .wchip{background:#2a3563;border-color:#5566a8;cursor:default;flex:0 0 auto;margin:0;white-space:nowrap}
+#finalBuilt:empty::before{content:"（你点对的单词会按顺序显示在这里）";color:#5b6585;font-size:12px}
+
+/* ===== 手机端：第一关选词界面整体放大（仅屏幕 <=768px 生效，电脑端显示完全不变） ===== */
+@media (max-width:768px){
+  body{padding:6px 8px}
+  h1{font-size:17px}
+  .sub{font-size:10px}
+  /* 顶部英雄头像与防御塔压缩高度，把屏幕空间让给下方选词面板 */
+  #topHalf{flex:0 0 auto}
+  #heroList{gap:6px}
+  .hero{padding:6px 4px;gap:3px}
+  .ava{width:clamp(42px,12vw,58px);height:clamp(42px,12vw,58px)}
+  .info .nm{font-size:13px}
+  .st{font-size:11px;margin-top:1px}
+  #towerBox{gap:clamp(14px,4vw,26px);padding:2px 0}
+  .tw{width:clamp(36px,9vw,48px);height:clamp(58px,14vw,76px)}
+  /* 选词面板：取消 38vh 高度上限，占满剩余屏幕并允许上下滚动 */
+  .panel{max-height:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px 12px 84px}
+  #qTitle{font-size:16px;margin-bottom:10px}
+  #qText{font-size:20px;line-height:1.6;margin-bottom:14px}
+  .cnHint{font-size:17px}
+  .blank{min-width:78px;font-size:20px}
+  #qOpts{gap:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0}
+  .optgroup{gap:12px}
+  .optgroup .glabel{font-size:13px}
+  /* 单词按钮与词块：字号提到 18px，点击区最小 48px，两列自适应铺满屏宽 */
+  .opt{font-size:18px;min-width:0;flex:1 1 40%;min-height:48px;padding:12px 10px;white-space:normal;display:flex;align-items:center;justify-content:center}
+  .wordpool{gap:10px;margin-bottom:14px}
+  .wchip{font-size:18px;padding:12px;min-height:48px;display:flex;align-items:center;justify-content:center;flex:1 1 auto}
+  .buildarea{min-height:58px;padding:10px;gap:8px;margin-bottom:14px}
+  .buildarea .wchip{font-size:16px;padding:10px 12px;min-height:40px;flex:0 0 auto}
+  .mchip{font-size:17px;padding:13px 8px;min-height:48px}
+  .senchip{font-size:16px;padding:12px 10px;min-height:46px}
+  .senpool{max-height:170px;margin-bottom:14px}
+  .senarea{min-height:84px}
+  /* 状态条（机会 / 水晶充能 / 提示）固定吸在手机屏幕最底部，不再与选项重叠 */
+  .bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-top:1px solid #2a3459;
+       background:#0f1730;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+       display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;
+       gap:8px;font-size:14px;z-index:60;box-shadow:0 -4px 18px rgba(0,0,0,.55)}
+  .bar>span{flex:1 1 auto;text-align:center;white-space:nowrap}
+  #chanceBar{flex:none;white-space:nowrap}
+  .bar .hb{flex:none}
+  .hb{font-size:15px;padding:10px 16px}
+  #toast{font-size:20px;padding:14px 24px}
+
+  /* ===== 滚动容器强化：整页自然滚动 + 按钮单击即响应（解决只能双击放大、点不了、滑不动） ===== */
+  html,body{height:auto;overflow:auto;-webkit-overflow-scrolling:touch}
+  .wrap{height:auto;min-height:100vh;display:block}
+  .wrap>div,#topHalf,.panel{margin-bottom:8px}
+  #topHalf{display:block;flex:none}
+  #heroList{flex-wrap:wrap}
+  .panel{flex:none;overflow:visible;max-height:none;min-height:0;padding:12px 12px calc(90px + env(safe-area-inset-bottom))}
+  #qOpts{overflow:visible;max-height:none}
+  .opt,.wchip,.mchip,.senchip,.hb,.hero{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>In Switzerland · 王者闯关</h1><div class="sub">五英雄守塔，破尽水晶</div></div>
+
+  <div id="topHalf">
+    <div id="heroList"></div>
+    <div id="towerBox">
+      <div class="tw"><div class="cap"></div><div class="body"></div><div class="gem"></div><div class="base"></div><div class="boom">💥</div></div>
+      <div class="tw"><div class="cap"></div><div class="body"></div><div class="gem"></div><div class="base"></div><div class="boom">💥</div></div>
+      <div class="tw"><div class="cap"></div><div class="body"></div><div class="gem"></div><div class="base"></div><div class="boom">💥</div></div>
+      <div class="tw"><div class="cap"></div><div class="body"></div><div class="gem"></div><div class="base"></div><div class="boom">💥</div></div>
+      <div class="tw"><div class="cap"></div><div class="body"></div><div class="gem"></div><div class="base"></div><div class="boom">💥</div></div>
+    </div>
+  </div>
+
+  <div id="gamePanel" class="panel">
+    <div id="qTitle"></div>
+    <div id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="bar">
+      <div id="chanceBar">机会：<span class="chance"></span><span class="chance"></span><span class="chance"></span></div>
+      <span>水晶充能 <b id="power">0%</b></span>
+      <button class="hb" id="hintBtn">提示（3次）</button>
+    </div>
+  </div>
+
+  <div id="finalPanel" class="panel hide">
+    <div id="qTitle">终局 · 记忆重建</div>
+    <div class="sub">不看原文，凭记忆点击单词块，重建完整段落</div>
+    <div id="finalCn">中文提示：瑞士人有着悠久的精密工艺传统。瑞士钟表业始于15世纪中叶，到该世纪末，它已因顶级品质赢得了国际声誉。数个世纪以来，瑞士工匠不断完善他们的技术诀窍，使这个小小的阿尔卑斯山国家成为世界钟表行业的巨头。</div>
+    <div id="finalBuilt" class="buildarea"></div>
+    <div id="qOpts2" class="wordpool"></div>
+    <div class="bar">
+      <span>已重建 <b id="fCount">0</b> 词</span>
+      <button class="hb" id="hintBtn2">提示（2次）</button>
+    </div>
+    <div id="finalScore"></div>
+    <div id="crystal"></div>
+    <div id="victory">VICTORY</div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+/* ========== 原文：按图片内容，一字未改 ========== */
+const PASSAGE = "The Swiss have a long-standing tradition of precision craftsmanship. The Swiss watch industry began in the mid-15th century, and by the end of that century, it had already gained an international reputation for top quality. For centuries, Swiss craftsmen have developed and perfected their know-how, thus making this small alpine country a giant in the world watch industry.";
+
+/* ========== 英雄：按你指定的顺序 ========== */
+const HEROES = [
+  {name:"李信",     role:"对抗战士", img:"lixin.jpg"},
+  {name:"澜",       role:"打野刺客", img:"lan.jpg"},
+  {name:"小乔",     role:"中路法师", img:"xiaoqiao.jpg"},
+  {name:"朵莉亚",   role:"游走辅助", img:"duoliya.jpg"},
+  {name:"鲁班七号", role:"发育射手", img:"luban.jpg"}
+];
+
+/* ========== 关卡配置 ========== */
+const LEVELS = [
+  {type:"cloze", title:"第一关 · 单词挖空", hint:"按顺序选出每个空格的单词"},
+  {type:"order", title:"第二关 · 语序还原", hint:"看中文提示，按正确语序点击英文单词"},
+  {type:"match", title:"第三关 · 词组配对", hint:"点击左边英文词组，再点击右边中文"},
+  {type:"build", title:"第四关 · 拼词闯关", hint:"看中文提示，拼出对应英文单词"},
+  {type:"sen",   title:"第五关 · 句子还原", hint:"按原文顺序点击句子"}
+];
+
+/* 挖空词表：与原文出现顺序一致 */
+const CLOZE_WORDS = ["tradition","craftsmanship","industry","reputation","craftsmen","alpine"];
+
+/* 干扰词库：只用于生成错误选项 */
+const DISTRACTORS = ["century","quality","country","giant","precision","began","developed","perfectly","international","small"];
+
+/* ===== 第二关：语序还原（从原文拆出四句，逐句还原，只显示中文）===== */
+const ORDER_TASKS = [
+  { cn: "瑞士人有着悠久的精密工艺传统。",
+    en: "The Swiss have a long-standing tradition of precision craftsmanship" },
+  { cn: "瑞士钟表业始于15世纪中叶。",
+    en: "The Swiss watch industry began in the mid-15th century" },
+  { cn: "到该世纪末，它已因顶级品质赢得了国际声誉。",
+    en: "By the end of that century it had already gained an international reputation for top quality" },
+  { cn: "数个世纪以来，瑞士工匠不断完善技术诀窍，使这个小小的阿尔卑斯山国家成为世界钟表行业的巨头。",
+    en: "For centuries Swiss craftsmen have developed and perfected their know-how thus making this small alpine country a giant in the world watch industry" }
+];
+let orderNow = null;
+
+/* ===== 第三关：词组配对（改为词组，不再是单个单词）===== */
+const MATCH_PAIRS = [
+  ["a long-standing tradition",       "一项悠久的传统"],
+  ["precision craftsmanship",         "精密工艺"],
+  ["the watch industry",              "钟表行业"],
+  ["gained an international reputation", "赢得国际声誉"],
+  ["top quality",                     "顶级品质"],
+  ["for centuries",                   "数个世纪以来"],
+  ["developed and perfected",         "发展并完善"],
+  ["their know-how",                  "他们的技术诀窍"],
+  ["a giant in the world",            "世界范围内的巨头"],
+  ["this small alpine country",       "这个小小的阿尔卑斯山国家"]
+];
+
+/* ===== 第四关：拼词（只显示中文，不显示英文单词）===== */
+const BUILD_WORDS = [
+  {en:"tradition",     cn:"传统"},
+  {en:"craftsmanship", cn:"工艺"},
+  {en:"industry",      cn:"行业"},
+  {en:"reputation",    cn:"声誉"},
+  {en:"alpine",        cn:"阿尔卑斯山的"}
+];
+
+/* ========== 全局状态 ========== */
+let cur = 0, power = 0, chances = 3, hints = 3, dead = 0;
+let won = false, inFinal = false, failedAtFinal = false;
+let picked = [], selLeft = null, senIdx = 0;
+
+const $  = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ========== 初始化 ========== */
+function init(){
+  $("#heroList").innerHTML = HEROES.map((h,i)=>`
+    <div class="hero" id="h${i}">
+      <div class="ava"><img src="${h.img}" onerror="this.parentNode.textContent='👤'"></div>
+      <div class="info">
+        <div class="nm">${h.name}</div>
+        <div class="rl">${h.role}</div>
+        <div class="st">待命</div>
+      </div>
+    </div>`).join("");
+  $("#hintBtn").onclick = useHint;
+  render();
+}
+
+/* ========== 渲染当前关卡 ========== */
+function render(){
+  inFinal = false;
+  if(cur >= LEVELS.length){ startFinal(); return; }
+  const L = LEVELS[cur];
+  $("#gamePanel").classList.remove("hide");
+  $("#finalPanel").classList.add("hide");
+  $("#qTitle").textContent = L.title + " — " + L.hint;
+  $("#qOpts").innerHTML = "";
+  $("#qText").innerHTML = "";
+  $("#h"+cur).classList.add("active");
+  $("#h"+cur).querySelector(".st").textContent = "出战中";
+
+  if(L.type==="cloze") renderCloze();
+  if(L.type==="order") renderOrder();
+  if(L.type==="match") renderMatch();
+  if(L.type==="build") renderBuild();
+  if(L.type==="sen")   renderSen();
+  updateChances();
+}
+
+/* ---------- 第一关：挖空 ---------- */
+function renderCloze(){
+  const words = PASSAGE.split(" ");
+
+  const targets = [];
+  let from = 0;
+  CLOZE_WORDS.forEach(w=>{
+    for(let i = from; i < words.length; i++){
+      if(words[i].replace(/[^a-zA-Z-]/g,"") === w){ targets.push(i); from = i + 1; break; }
+    }
+  });
+
+  let html = "", ti = 0;
+  words.forEach((w,i)=>{
+    if(targets.includes(i) && ti < CLOZE_WORDS.length){
+      html += `<span class="blank" data-ans="${CLOZE_WORDS[ti]}" id="b${ti}">?</span> `;
+      ti++;
+    } else {
+      html += w + " ";
+    }
+  });
+  $("#qText").innerHTML = html;
+
+  CLOZE_WORDS.forEach((ans, i)=>{
+    const group = document.createElement("div");
+    group.className = "optgroup";
+    group.id = "g" + i;
+
+    const label = document.createElement("div");
+    label.className = "glabel";
+    label.textContent = "第 " + (i+1) + " 空";
+    group.appendChild(label);
+
+    const wrong = shuffle(DISTRACTORS.filter(d => d !== ans)).slice(0, 2);
+    shuffle([ans, ...wrong]).forEach(txt=>{
+      const d = document.createElement("div");
+      d.className = "opt";
+      d.textContent = txt;
+      d.onclick = ()=>pickCloze(d, txt, i);
+      group.appendChild(d);
+    });
+
+    $("#qOpts").appendChild(group);
+  });
+
+  window._clozeDone = 0;
+}
+
+function pickCloze(el, txt, blankId){
+  const b = $("#b" + blankId);
+  if(!b || b.textContent !== "?") return;
+
+  if(txt === b.dataset.ans){
+    b.textContent = txt;
+    el.classList.add("right");
+    el.parentNode.querySelectorAll(".opt").forEach(o=>{
+      if(o !== el) o.classList.add("off");
+    });
+    window._clozeDone++;
+    addPower(8);
+    if(window._clozeDone >= CLOZE_WORDS.length) success();
+  } else {
+    el.classList.add("wrong");
+    loseChance();
+  }
+}
+
+/* ---------- 第二关：语序还原 ----------
+   修复：只显示中文意思，英文原句不出现 */
+function renderOrder(){
+  let oi = 0;
+  loadOrderWord();
+
+  function loadOrderWord(){
+    if(oi >= ORDER_TASKS.length){ success(); return; }
+    orderNow = ORDER_TASKS[oi];
+    picked = [];
+    const ws = orderNow.en.split(" ");
+
+    $("#qOpts").innerHTML = "";
+    $("#qText").innerHTML =
+      `<span>第 ${oi+1}/${ORDER_TASKS.length} 句 · 中文意思：` +
+      `<span class="cnHint">${orderNow.cn}</span></span>`;
+
+    const group = document.createElement("div");
+    group.className = "optgroup";
+
+    const label = document.createElement("div");
+    label.className = "glabel";
+    label.textContent = "按正确语序依次点击英文单词";
+    group.appendChild(label);
+
+    const built = document.createElement("div");
+    built.className = "buildarea";
+    built.id = "orderBuilt";
+    group.appendChild(built);
+
+    shuffle([...ws]).forEach(w=>{
+      const d = document.createElement("div");
+      d.className = "opt";
+      d.textContent = w;
+      d.onclick = ()=>{
+        if(d.classList.contains("off")) return;
+        if(w === ws[picked.length]){
+          d.classList.add("right","off");
+          picked.push(w);
+          const c = document.createElement("div");
+          c.className = "wchip";
+          c.textContent = w;
+          built.appendChild(c);
+          addPower(4);
+          if(picked.length === ws.length){ oi++; setTimeout(loadOrderWord, 400); }
+        } else {
+          d.classList.add("wrong");
+          loseChance();
+        }
+      };
+      group.appendChild(d);
+    });
+
+    $("#qOpts").appendChild(group);
+  }
+}
+
+/* ---------- 第三关：词组配对 ----------
+   修复：改为词组配对，不再是单个单词 */
+function renderMatch(){
+  $("#qText").innerHTML = `<span>左英文词组 · 右中文意思，两两配对</span>`;
+  const grid = document.createElement("div"); grid.className = "matchgrid";
+  const colL = document.createElement("div"); colL.className = "matchcol";
+  const colR = document.createElement("div"); colR.className = "matchcol";
+  const lefts  = shuffle(MATCH_PAIRS.map(p=>p[0]));
+  const rights = shuffle(MATCH_PAIRS.map(p=>p[1]));
+  let ok = 0;
+
+  lefts.forEach(w=>{
+    const d = document.createElement("div");
+    d.className = "mchip"; d.textContent = w; d.dataset.k = w;
+    d.onclick = ()=>{
+      colL.querySelectorAll(".mchip").forEach(x=>x.classList.remove("sel"));
+      d.classList.add("sel");
+      selLeft = w;
+    };
+    colL.appendChild(d);
+  });
+
+  rights.forEach(c=>{
+    const d = document.createElement("div");
+    d.className = "mchip"; d.textContent = c; d.dataset.v = c;
+    d.onclick = ()=>{
+      colR.querySelectorAll(".mchip").forEach(x=>x.classList.remove("sel"));
+      d.classList.add("sel");
+      if(!selLeft) return;
+      const pair = MATCH_PAIRS.find(p=>p[0] === selLeft);
+      if(pair && pair[1] === c){
+        d.classList.add("ok");
+        const l = colL.querySelector(`.mchip[data-k="${selLeft}"]`);
+        if(l) l.classList.add("ok");
+        addPower(8); ok++;
+        if(ok === MATCH_PAIRS.length) success();
+      } else {
+        d.classList.add("bad");
+        loseChance();
+      }
+    };
+    colR.appendChild(d);
+  });
+
+  grid.appendChild(colL);
+  grid.appendChild(colR);
+  $("#qOpts").appendChild(grid);
+}
+
+/* ---------- 第四关：拼词 ----------
+   修复：只显示中文意思，英文单词不出现 */
+function renderBuild(){
+  let wi = 0;
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "width:100%;display:flex;flex-direction:column;align-items:center";
+  const area = document.createElement("div"); area.className = "buildarea";
+  const pool = document.createElement("div"); pool.className = "wordpool";
+  pool.style.cssText = "width:100%";
+  wrap.appendChild(area);
+  wrap.appendChild(pool);
+  $("#qOpts").appendChild(wrap);
+  loadWord();
+
+  function loadWord(){
+    area.innerHTML = ""; pool.innerHTML = "";
+    if(wi >= BUILD_WORDS.length){ success(); return; }
+
+    const task = BUILD_WORDS[wi];
+    const w = task.en;
+
+    // 只显示中文提示，不显示英文单词
+    $("#qText").innerHTML =
+      `<span>第 ${wi+1}/${BUILD_WORDS.length} 个 · 中文意思：` +
+      `<span class="cnHint">${task.cn}</span></span>`;
+
+    const label = document.createElement("div");
+    label.className = "glabel";
+    label.style.cssText = "width:100%;text-align:center;font-size:11px;color:#8b93b5;margin-bottom:6px";
+    label.textContent = "按正确顺序点击字母拼出英文单词";
+    wrap.insertBefore(label, area);
+
+    shuffle(w.split("")).forEach(ch=>{
+      const d = document.createElement("div");
+      d.className = "wchip"; d.textContent = ch;
+      d.onclick = ()=>{
+        if(d.classList.contains("used")) return;
+        if(ch === w[area.children.length]){
+          d.classList.add("used");
+          area.appendChild(d.cloneNode(true));
+          addPower(4);
+          if(area.children.length === w.length){
+            wi++;
+            setTimeout(loadWord, 400);
+          }
+        } else {
+          d.classList.add("wrong");
+          loseChance();
+        }
+      };
+      pool.appendChild(d);
+    });
+  }
+}
+
+/* ---------- 第五关：句子还原 ---------- */
+function renderSen(){
+  const sents = PASSAGE.split(/(?<=[.!?])\s+/).filter(s=>s.trim());
+  const order = sents;
+  const pick  = shuffle([...sents]);
+  senIdx = 0;
+  $("#qText").innerHTML = `<span>共 ${order.length} 句，按原文顺序点击</span>`;
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "width:100%;display:flex;flex-direction:column;align-items:center";
+  const area = document.createElement("div"); area.className = "senarea";
+  const pool = document.createElement("div"); pool.className = "senpool";
+  wrap.appendChild(area);
+  wrap.appendChild(pool);
+  $("#qOpts").appendChild(wrap);
+
+  pick.forEach(s=>{
+    const d = document.createElement("div");
+    d.className = "senchip"; d.textContent = s;
+    d.onclick = ()=>{
+      if(d.classList.contains("used")) return;
+      if(s === order[senIdx]){
+        d.classList.add("used");
+        const c = d.cloneNode(true);
+        c.dataset.idx = senIdx + 1;
+        area.appendChild(c);
+        senIdx++;
+        addPower(10);
+        if(senIdx === order.length) success();
+      } else {
+        d.classList.add("wrong");
+        loseChance();
+      }
+    };
+    pool.appendChild(d);
+  });
+}
+
+/* ========== 终局：记忆重建 ========== */
+function startFinal(){
+  inFinal = true;
+  $("#gamePanel").classList.add("hide");
+  $("#finalPanel").classList.remove("hide");
+  const words = PASSAGE.split(" ");
+  let idx = 0;
+  $("#qOpts2").innerHTML = "";
+  $("#finalBuilt").innerHTML = "";   // 清空重建区
+  $("#fCount").textContent = 0;
+  shuffle([...words]).forEach(w=>{
+    const d = document.createElement("div");
+    d.className = "wchip"; d.textContent = w;
+    d.onclick = ()=>{
+      if(!inFinal) return;                 // 机会耗尽或已通关后，词块彻底失效，不能继续点
+      if(d.classList.contains("used")) return;
+      if(w === words[idx]){
+        d.classList.add("used");
+        // 把点对的词按顺序显示到顶部重建区
+        const c = document.createElement("div");
+        c.className = "wchip"; c.textContent = w;
+        $("#finalBuilt").appendChild(c);
+        addPower(3);
+        idx++;
+        $("#fCount").textContent = idx;
+        $("#finalBuilt").scrollTop = $("#finalBuilt").scrollHeight; // 自动滚到最新
+        if(idx === words.length) winGame();
+      } else {
+        d.classList.add("wrong");
+        loseChance();
+      }
+    };
+    $("#qOpts2").appendChild(d);
+  });
+  hints = 2;
+  $("#hintBtn2").textContent = "提示（2次）";
+  $("#hintBtn2").disabled = false;
+  $("#hintBtn2").onclick = ()=>{
+    if(!inFinal || hints <= 0) return;                 // 机会耗尽后提示同样失效
+    hints--;
+    $("#hintBtn2").textContent = `提示（${hints}次）`;
+    if(hints === 0) $("#hintBtn2").disabled = true;
+    const target = words[idx];                         // 当前真正应该点的那个词
+    if(target === undefined) return;
+    const b = Array.prototype.slice.call($("#qOpts2").children)
+              .find(el => !el.classList.contains("used") && el.textContent === target);
+    if(b){
+      b.style.borderColor = "#5fd68a";
+      b.style.boxShadow = "0 0 14px #5fd68a";
+      setTimeout(()=>{ b.style.borderColor = ""; b.style.boxShadow = ""; }, 1600);
+    }
+  };
+}
+
+/* ========== 通用逻辑 ========== */
+function addPower(n){
+  power = Math.min(100, power + n);
+  $("#power").textContent = power + "%";
+}
+
+function loseChance(){
+  chances--;
+  updateChances();
+  if(chances <= 0) loseGame();
+}
+
+function updateChances(){
+  $$("#chanceBar .chance").forEach((c,i)=>c.classList.toggle("off", i >= chances));
+}
+
+function useHint(){
+  if(hints <= 0) return;
+  hints--;
+  $("#hintBtn").textContent = `提示（${hints}次）`;
+  if(hints === 0) $("#hintBtn").disabled = true;
+
+  const L = LEVELS[cur];
+
+  if(L.type === "cloze"){
+    for(let i = 0; i < CLOZE_WORDS.length; i++){
+      const b = $("#b" + i);
+      if(b && b.textContent === "?"){
+        b.style.background = "rgba(255,207,63,.25)";
+        setTimeout(()=>b.style.background = "", 1500);
+        const g = $("#g" + i);
+        if(g){
+          g.querySelectorAll(".opt").forEach(o=>{
+            if(o.textContent === b.dataset.ans){
+              o.style.borderColor = "#5fd68a";
+              setTimeout(()=>o.style.borderColor = "", 1500);
+            }
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  if(L.type === "order"){
+    // 高亮当前句下一个该点的单词
+    if(!orderNow) return;
+    const ws = orderNow.en.split(" ");
+    const need = ws[picked.length];
+    $$("#qOpts .opt").forEach(o=>{
+      if(o.textContent === need && !o.classList.contains("off")){
+        o.style.borderColor = "#5fd68a";
+        setTimeout(()=>o.style.borderColor = "", 1500);
+      }
+    });
+  }
+
+  if(L.type === "match"){
+    const p = MATCH_PAIRS.find(x=>{
+      const el = document.querySelector(`.mchip[data-k="${x[0]}"]`);
+      return el && !el.classList.contains("ok");
+    });
+    if(p){
+      const l = document.querySelector(`.mchip[data-k="${p[0]}"]`);
+      if(l){ l.style.borderColor = "#5fd68a"; setTimeout(()=>l.style.borderColor = "", 1500); }
+    }
+  }
+
+  if(L.type === "build"){
+    // 高亮下一个该点的字母
+    const task = BUILD_WORDS[wi_build()];
+    if(task){
+      const area = $(".buildarea");
+      const need = task.en[area ? area.children.length : 0];
+      $$("#qOpts .wchip").forEach(o=>{
+        if(o.textContent === need && !o.classList.contains("used")){
+          o.style.borderColor = "#5fd68a";
+          setTimeout(()=>o.style.borderColor = "", 1500);
+        }
+      });
+    }
+  }
+}
+
+/* 取当前拼词进度（供提示用） */
+function wi_build(){
+  const area = $(".buildarea");
+  const done = area ? area.children.length : 0;
+  let wi = 0;
+  for(let i = 0; i < BUILD_WORDS.length; i++){
+    if(done >= BUILD_WORDS[i].en.length){ wi = i + 1; } else break;
+  }
+  return Math.min(wi, BUILD_WORDS.length - 1);
+}
+
+function success(){
+  const tw = $$("#towerBox .tw")[dead];
+  if(tw) tw.classList.add("dead");
+  dead++;
+  const h = $("#h" + cur);
+  h.classList.remove("active");
+  h.classList.add("done");
+  h.querySelector(".st").textContent = "已破塔";
+  toast("破塔！");
+  cur++;
+  chances = 3;
+  setTimeout(render, 900);
+}
+
+function winGame(){
+  if(won) return; won = true;
+  inFinal = false;                        // 已通关：词块与提示全部失效
+  toast("水晶破碎<br>通关成功！");
+  $("#finalScore").innerHTML = `<div class="win">🏆 五塔尽破，水晶粉碎！</div>`;
+  $("#crystal").classList.add("broken");
+  setTimeout(()=>{$("#victory").style.display = "block";}, 500);
+}
+
+/* 重玩本关：只重来当前失败所在关，已破的塔、已充能、已过关卡全部保留 */
+function retryLevel(){
+  won = false;
+  chances = 3;
+  hints = 3;
+  if($("#hintBtn")){ $("#hintBtn").textContent = "提示（3次）"; $("#hintBtn").disabled = false; }
+  updateChances();
+  $("#victory").style.display = "none";
+  $("#crystal").classList.remove("broken");
+  if(failedAtFinal){
+    startFinal();
+  } else {
+    $("#finalPanel").classList.add("hide");
+    render();
+  }
+}
+
+function loseGame(){
+  if(won) return;
+  failedAtFinal = inFinal;
+  inFinal = false;                        // 本关判定结束：词块与提示全部失效，只能点重玩
+  toast("机会耗尽<br>闯关失败");
+  $("#gamePanel").classList.add("hide");
+  $("#finalPanel").classList.remove("hide");
+  $("#victory").style.display = "none";
+  $("#crystal").classList.remove("broken");
+  const nm = failedAtFinal ? "终局 · 记忆重建" : (LEVELS[cur] ? LEVELS[cur].title : "本关");
+  $("#finalScore").innerHTML =
+    `<div class="lose">💀 英雄阵亡 · 败于「${nm}」</div>` +
+    `<button class="hb" onclick="retryLevel()" style="margin:10px 6px 0">↻ 重玩本关</button>` +
+    `<button class="hb" onclick="location.reload()" style="margin:10px 6px 0">⟲ 从头再来</button>`;
+}
+
+function toast(msg){
+  const t = $("#toast");
+  t.innerHTML = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1400);
+}
+
+function shuffle(a){
+  const r = [...a];
+  for(let i = r.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+}
+
+init();
+</script>
+</body>
+</html>
